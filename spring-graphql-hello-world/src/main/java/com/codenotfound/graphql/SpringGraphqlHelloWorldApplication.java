@@ -1,12 +1,12 @@
-package com.codenotfound;
+package com.codenotfound.graphql;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class SpringBootGraphQL {
+public class SpringGraphqlHelloWorldApplication {
 
   public static void main(String[] args) {
-    SpringApplication.run(SpringBootGraphQL.class, args);
+    SpringApplication.run(SpringGraphqlHelloWorldApplication.class, args);
   }
 }

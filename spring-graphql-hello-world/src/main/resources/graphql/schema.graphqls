@@ -1,0 +1,12 @@
+type Query {
+  greeting(id: ID!): Greeting
+}
+
+type Mutation {
+  createGreeting(message: String!): Greeting!
+}
+
+type Greeting {
+  id: ID!
+  message: String!
+}
