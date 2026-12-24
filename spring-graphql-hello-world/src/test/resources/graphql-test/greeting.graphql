@@ -1,0 +1,6 @@
+query greeting($id: ID!) {
+  greeting(id: $id) {
+    id
+    message
+  }
+}

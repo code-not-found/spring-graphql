@@ -1,0 +1,6 @@
+mutation createGreeting($message: String!) {
+  createGreeting(message: $message) {
+    id
+    message
+  }
+}
