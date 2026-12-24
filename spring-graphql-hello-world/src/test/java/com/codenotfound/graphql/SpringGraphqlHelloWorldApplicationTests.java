@@ -1,6 +1,7 @@
 package com.codenotfound.graphql;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 import java.util.Map;
 
@@ -8,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.graphql.GraphQlResponse;
 import org.springframework.graphql.test.tester.HttpGraphQlTester;
 
 @SpringBootTest
@@ -30,28 +33,35 @@ class SpringGraphqlHelloWorldApplicationTests {
     createGreeting("Another greeting");
     Greeting greeting = createGreeting("Hello GraphQL!");
 
-    graphQlTester.documentName("greeting")
+    Greeting found = graphQlTester.documentName("greeting")
         .variable("id", greeting.id())
         .execute()
-        .path("greeting").entity(Greeting.class).isEqualTo(greeting);
+        .path("greeting").entity(Greeting.class).get();
+
+    assertThat(found).isEqualTo(greeting);
   }
 
   @Test
   void responseContainsOnlyTheRequestedFields() {
     Greeting greeting = createGreeting("Hello GraphQL!");
 
-    graphQlTester.documentName("greetingMessage")
+    Map<String, Object> fields = graphQlTester.documentName("greetingMessage")
         .variable("id", greeting.id())
         .execute()
-        .path("greeting").entity(Map.class).isEqualTo(Map.of("message", "Hello GraphQL!"));
+        .path("greeting").entity(new ParameterizedTypeReference<Map<String, Object>>() {}).get();
+
+    assertThat(fields).containsOnly(entry("message", "Hello GraphQL!"));
   }
 
   @Test
   void unknownIdReturnsNull() {
-    graphQlTester.documentName("greeting")
+    GraphQlResponse response = graphQlTester.documentName("greeting")
         .variable("id", "unknown")
         .execute()
-        .path("greeting").valueIsNull();
+        .returnResponse();
+
+    assertThat(response.getErrors()).isEmpty();
+    assertThat(response.<Map<String, Object>>getData()).containsOnly(entry("greeting", null));
   }
 
   @Test

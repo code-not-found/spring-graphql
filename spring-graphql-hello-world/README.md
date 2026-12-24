@@ -356,6 +356,7 @@ query greetingMessage($id: ID!) {
 package com.codenotfound.graphql;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.entry;
 
 import java.util.Map;
 
@@ -363,6 +364,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.graphql.test.autoconfigure.tester.AutoConfigureHttpGraphQlTester;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.graphql.GraphQlResponse;
 import org.springframework.graphql.test.tester.HttpGraphQlTester;
 
 @SpringBootTest
@@ -385,28 +388,35 @@ class SpringGraphqlHelloWorldApplicationTests {
     createGreeting("Another greeting");
     Greeting greeting = createGreeting("Hello GraphQL!");
 
-    graphQlTester.documentName("greeting")
+    Greeting found = graphQlTester.documentName("greeting")
         .variable("id", greeting.id())
         .execute()
-        .path("greeting").entity(Greeting.class).isEqualTo(greeting);
+        .path("greeting").entity(Greeting.class).get();
+
+    assertThat(found).isEqualTo(greeting);
   }
 
   @Test
   void responseContainsOnlyTheRequestedFields() {
     Greeting greeting = createGreeting("Hello GraphQL!");
 
-    graphQlTester.documentName("greetingMessage")
+    Map<String, Object> fields = graphQlTester.documentName("greetingMessage")
         .variable("id", greeting.id())
         .execute()
-        .path("greeting").entity(Map.class).isEqualTo(Map.of("message", "Hello GraphQL!"));
+        .path("greeting").entity(new ParameterizedTypeReference<Map<String, Object>>() {}).get();
+
+    assertThat(fields).containsOnly(entry("message", "Hello GraphQL!"));
   }
 
   @Test
   void unknownIdReturnsNull() {
-    graphQlTester.documentName("greeting")
+    GraphQlResponse response = graphQlTester.documentName("greeting")
         .variable("id", "unknown")
         .execute()
-        .path("greeting").valueIsNull();
+        .returnResponse();
+
+    assertThat(response.getErrors()).isEmpty();
+    assertThat(response.<Map<String, Object>>getData()).containsOnly(entry("greeting", null));
   }
 
   @Test
@@ -441,8 +451,9 @@ class SpringGraphqlHelloWorldApplicationTests {
 A few things to notice:
 
 * [`@AutoConfigureHttpGraphQlTester`](https://docs.spring.io/spring-boot/api/java/org/springframework/boot/graphql/test/autoconfigure/tester/AutoConfigureHttpGraphQlTester.html) gives us an [`HttpGraphQlTester`](https://docs.spring.io/spring-graphql/docs/2.1.1/api/org/springframework/graphql/test/tester/HttpGraphQlTester.html). It sends each request to `/graphql` in the whole application, but without a real server, so there is no port to choose.
-* `path("greeting")` selects a part of the response, and `entity(Greeting.class)` turns it into our record.
+* `path("greeting")` selects a part of the response, and `entity(Greeting.class).get()` turns it into our record.
 * `responseContainsOnlyTheRequestedFields` reads the greeting as a `Map`. A `Greeting` would hide the difference, as its `id` would just be `null`.
+* `unknownIdReturnsNull` reads the whole response, to check that there is no greeting and no error either.
 * The last two tests send requests that don't fit the schema: one without the message, and one that asks for a field that doesn't exist. The tester fails a test on any error it doesn't expect, so these tests read the errors with `errors().satisfy(...)`.
 
 Run the tests with:
@@ -454,7 +465,7 @@ Run the tests with:
 On Windows, use `mvnw test`. The test output ends like this:
 
 ```text
-[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.380 s -- in com.codenotfound.graphql.SpringGraphqlHelloWorldApplicationTests
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.186 s -- in com.codenotfound.graphql.SpringGraphqlHelloWorldApplicationTests
 [INFO] 
 [INFO] Results:
 [INFO] 
