@@ -1,5 +1,7 @@
 # Spring GraphQL Hello World Example
 
+_This tutorial is also on [codenotfound.com](https://codenotfound.com/blog/spring-graphql-hello-world/)._
+
 This example builds a small GraphQL API with [Spring for GraphQL](https://spring.io/projects/spring-graphql) and [Spring Boot](https://spring.io/projects/spring-boot). Clients of our API create a greeting, fetch it again by its id, and choose which of its fields they get back.
 
 ## What You Will Build
